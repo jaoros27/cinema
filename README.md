@@ -1,98 +1,227 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# 🎬 Cinema Ticket Reservation API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+## 📋 Visão Geral
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+Esta é uma API robusta para gerenciamento de reservas de ingressos de cinema, projetada para lidar com alta concorrência. A solução permite que administradores criem sessões e filmes, e que clientes visualizem assentos, façam reservas temporárias e confirmem a compra.
 
-## Description
+O principal diferencial técnico é a implementação de **Bloqueio Otimista e Distribuído** para garantir que o mesmo assento nunca seja vendido para duas pessoas simultaneamente, mesmo sob carga elevada.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+---
 
-## Project setup
+## 🛠 Tecnologias Escolhidas
 
-```bash
-$ pnpm install
-```
+| Tecnologia | Função | Justificativa |
+|------------|--------|---------------|
+| **NestJS (Node.js)** | Backend Framework | Arquitetura modular, injeção de dependência e suporte nativo a TypeScript, facilitando a escalabilidade e manutenção. |
+| **PostgreSQL** | Banco de Dados | Confiabilidade ACID é crucial para dados transacionais (vendas e reservas). |
+| **TypeORM** | ORM | Facilita a modelagem de dados e gerenciamento de migrações e seeds. |
+| **Redis** | Cache & Lock | Escolhido pela velocidade (in-memory). Utilizado para implementar o **Distributed Lock** (controle de concorrência nos assentos) e cache de dados voláteis. |
+| **RabbitMQ** | Mensageria | Desacopla o processo de reserva do envio de notificações. Garante que a API responda rápido enquanto o email é processado em background. |
+| **Docker** | Containerização | Garante que o ambiente de desenvolvimento seja idêntico para todos os desenvolvedores e simplifica o deploy. |
+| **Mailpit** | SMTP Mock | Ferramenta local para simular envio de emails e visualizar a caixa de entrada durante o desenvolvimento. |
+| **Winston** | Logging | Logs estruturados em JSON para facilitar a ingestão em ferramentas de monitoramento (CloudWatch/Datadog). |
 
-## Compile and run the project
+---
 
-```bash
-# development
-$ pnpm run start
+## 🚀 Como Executar
 
-# watch mode
-$ pnpm run start:dev
+### Pré-requisitos
 
-# production mode
-$ pnpm run start:prod
-```
+* Docker e Docker Compose instalados.
+* Node.js (opcional, apenas se quiser rodar scripts locais fora do container).
 
-## Run tests
+### 1. Subir o ambiente
+
+O projeto utiliza Docker Compose para orquestrar API, Banco, Redis e RabbitMQ.
 
 ```bash
-# unit tests
-$ pnpm run test
-
-# e2e tests
-$ pnpm run test:e2e
-
-# test coverage
-$ pnpm run test:cov
+# Na raiz do projeto
+docker-compose up --build -d
 ```
 
-## Deployment
+### 2. Popular dados iniciais (Seed)
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+O sistema possui migrações que criam a estrutura e um *Seed* que popula usuários (Admin/Cliente), salas e sessões iniciais.
 
 ```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
+# Execute as migrações e o seed dentro do container da API
+docker exec -it api pnpm run migration:run
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+*Isso criará os usuários padrão e as tabelas necessárias.*
 
-## Resources
+### 3. Acessar Serviços Auxiliares
 
-Check out a few resources that may come in handy when working with NestJS:
+* **API:** <http://localhost:3000>
+* **Mailpit (Emails):** <http://localhost:8025>
+* **RabbitMQ Admin:** <http://localhost:15672> (User: `user`, Pass: `password`)
+* **Redis Commander:** <http://localhost:8081>
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+---
 
-## Support
+## 🧠 Estratégias Implementadas
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+### 🛡️ Resolução de Race Conditions (Concorrência)
 
-## Stay in touch
+Para evitar que dois usuários reservem o mesmo assento ao mesmo tempo, implementamos um **Distributed Lock** com Redis.
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+* Utilizamos o comando `SET key value EX 30 NX`.
+* **NX (Not Exists):** Garante que a chave só seja gravada se ela ainda não existir. Se dois processos tentarem gravar ao mesmo tempo, o Redis (que é single-threaded) aceitará apenas um. O segundo receberá falha.
+* **Atomicidade:** A operação ocorre fora do banco de dados relacional
 
-## License
+### 🔭 Observabilidade e Rastreabilidade
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+* **Logging Interceptor:** Todas as requisições passam por um interceptador global que registra: Método, URL, Status Code, Tempo de Resposta (duração) e IP.
+* **Request ID:** Cada requisição recebe um UUID único, permitindo rastrear o fluxo completo (Logs -> Erro -> Banco) em ambientes distribuídos.
+
+### 🚨 Padronização de Erros (Error Handling)
+
+Implementei um **Global Exception Filter** e um catálogo de erros (`APP_ERRORS`).
+
+* Em vez de retornar mensagens genéricas, a API retorna códigos de erro padronizados (Ex: `RM-001` para sala não encontrada, `ST-003` para assento bloqueado).
+* Isso facilita para o Frontend exibir mensagens traduzidas e específicas para cada cenário de falha.
+
+### 🔄 Coordenação entre Instâncias
+
+Como o bloqueio é feito no Redis (serviço externo à API), múltiplas instâncias da aplicação Node.js compartilham o mesmo estado de bloqueio. Isso permite escalar a API horizontalmente sem perder a integridade dos dados.
+
+### 🚫 Prevenção de Deadlocks
+
+* **TTL (Time-to-Live):** Todo bloqueio de assento tem um tempo de expiração automático (30 segundos). Se o servidor cair ou o processo travar durante uma reserva, o Redis libera o assento automaticamente, evitando que ele fique preso para sempre.
+
+---
+
+## 🔌 Endpoints da API (Exemplos)
+
+### 1. Autenticação (Login)
+
+**POST** `/auth/login`
+
+```json
+{
+  "email": "admin@cinema.com",
+  "password": "123456"
+}
+```
+
+*Nota: Utilize também `cliente@gmail.com` para testar o fluxo de usuário comum.*
+*Retorna o `access_token` necessário para as requisições abaixo.*
+
+### 2. Criar Sessão (Apenas Admin)
+
+**POST** `/sessions`
+
+```json
+{
+  "movieTitle": "Matrix 5",
+  "roomId": "uuid-da-sala",
+  "startsAt": "2024-12-25T19:00:00Z",
+  "price": 25.00,
+  "durationMinutes": 120
+}
+```
+
+### 3. Listar Assentos e Status
+
+**GET** `/sessions/:sessionId/seats`
+*Retorna o mapa de assentos (Disponível, Ocupado ou Bloqueado).*
+
+### 4. Reservar Assento
+
+**POST** `/reservations`
+
+```json
+{
+  "sessionId": "uuid-da-sessao",
+  "seatId": "uuid-do-assento"
+}
+```
+
+*Inicia o bloqueio de 30 segundos.*
+
+### 5. Confirmar Compra (Pagamento)
+
+**POST** `/sales`
+
+```json
+{
+  "reservationId": "uuid-da-reserva-criada"
+}
+```
+
+*Confirma a reserva e envia o email.*
+
+### 6. Histórico de Compras
+
+**GET** `/reservations/my-history`
+*Retorna todas as reservas (passadas e futuras) do usuário logado.*
+
+---
+
+## 🧪 Exemplo de Fluxo para Testar
+
+Siga estes passos para validar a solução:
+
+**Setup:**
+
+1. Faça login como **Admin** (`admin@cinema.com` / `123456`) e pegue o Token.
+2. Faça login como **Cliente** (`cliente@gmail.com` / `123456`) e pegue o Token.
+
+**Passo 1: Criar Sessão (Admin)**
+Use o Token de Admin para criar uma sessão na "Sala 1" (ID gerado no Seed, consulte no banco ou logs).
+
+* **Endpoint:** `POST /sessions`
+* **Body:** `{"movieTitle": "Teste Concorrência", "roomId": "<ID_SALA_1>", "price": 25.00, ...}`
+
+**Passo 2: Simular Concorrência (Cliente)**
+Abra dois terminais ou duas abas no Postman. Tente enviar a requisição de reserva para o **mesmo assento** e **mesma sessão** quase simultaneamente usando o Token do Cliente. Ou utilize uma aplicação em alguma linguagem, pra fazer um Promise.all várias vezes, ou utilizar a ferramenta BurpSuíte.
+
+* **Requisição A:** `POST /reservations` (Seat A1)
+* **Requisição B:** `POST /reservations` (Seat A1)
+
+**Resultado Esperado:**
+
+* A primeira requisição retorna `201 Created` (Reserva Temporária).
+* A segunda requisição retorna `409 Conflict` (Code `ST-003`: "Este assento está sendo selecionado por outro cliente").
+
+**Passo 3: Verificar Bloqueio**
+Tente listar os assentos (`GET /sessions/:id/seats`). O assento A1 aparecerá com status `LOCKED` (ou similar).
+
+**Passo 4: Confirmar Pagamento**
+Use o ID da reserva retornada no sucesso do Passo 2.
+
+* **Endpoint:** `POST /sales`
+* **Body:** `{"reservationId": "<ID_DA_RESERVA>"}`
+
+**Resultado:**
+
+* O status da reserva muda para `CONFIRMED`.
+* Verifique o **Mailpit** (`http://localhost:8025`). Um email de confirmação com os detalhes do ingresso deve ter chegado.
+
+---
+
+## ⚖️ Decisões Técnicas
+
+1. **Distributed Locking com Redis:** Decidi extrair o controle de concorrência do Banco de Dados Relacional (Postgres) para o Redis.
+    * *Por que?* O uso de transações de banco (Pessimistic Locking) poderia travar tabelas inteiras em momentos de pico, degradando a performance geral da API. O Redis, sendo em memória e atômico (`SET NX`), resolve a disputa pelo assento em milissegundos sem onerar o banco principal.
+2. **AOP (Aspect Oriented Programming):** Uso intensivo de Interceptors (Logging) e Filters (Exception Handling) globais para manter os Controllers e Services limpos, focados apenas na regra de negócio.
+3. **Validação Estrita:** Configuração do `ValidationPipe` global com `whitelist: true` e `forbidNonWhitelisted: true`, garantindo que nenhum dado inesperado entre na aplicação (Segurança e Integridade).
+4. **JWT com RBAC:** Utilizado Guards e Decorators customizados (`@Roles`) para proteger rotas sensíveis (como criar sessões).
+5. **Cron Jobs:** Implementado via `@nestjs/schedule` para limpar reservas pendentes que não foram pagas após o tempo limite.
+
+## 🚧 Limitações Conhecidas
+
+* **Rate Limiting:** A API não possui proteção contra bots ou força bruta (`ThrottlerGuard`), o que permitiria a ação de "cambistas digitais".
+* **Gestão de Conta:** Fluxos de recuperação de senha, verificação de email e Refresh Token não foram implementados.
+* **Gateway de Pagamento Real:** O fluxo atual simula o pagamento. Em produção, integraria com Stripe ou Pagar.me.
+* **Layout de Sala Simplificado:** O sistema assume uma grade perfeita de assentos. Cinemas reais exigem mapeamento de coordenadas (X,Y) ou SVG.
+* **Reembolso:** Não há fluxo automatizado para cancelamento e estorno por parte do usuário.
+* **Frontend:** A solução é puramente API REST.
+
+## 🔮 Melhorias Futuras
+
+* **Templates de Email (MJML):** Adotar MJML para criar emails responsivos e padronizados, garantindo compatibilidade com diversos clientes.
+* **Observabilidade (Prometheus/Grafana):** Instrumentar a aplicação para monitorar métricas em tempo real (ex: Reservas/segundo, Latência do Redis).
+* **CI/CD Pipelines:** Implementar esteira de testes e deploy automatizado via GitHub Actions.
+* **Otimização de Banco de Dados:** Implementar particionamento de tabelas de histórico e Read Replicas.
+* **Testes de Carga (k6):** Validação de limites de concorrência e gargalos de infraestrutura.
